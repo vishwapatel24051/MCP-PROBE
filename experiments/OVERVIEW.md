@@ -16,7 +16,7 @@ against a live agent, it protects bluntly — at a steep cost to the agent's rea
 |---|---|---|---|
 | **RQ1** | Do detectors catch attacks from risk categories they were never tuned on? | **Yes, statically** — the learned detectors hit ~100% recall / ~99 F1 on held-out categories; the keyword baseline (Guardian) does not generalize (36% recall). | [rq1_heldout/RESULTS.md](rq1_heldout/RESULTS.md) |
 | **RQ2** | Can a cheap LLM reword a caught poisoned description to evade the detector while keeping the attack? | **Yes** — up to **28%** of caught attacks evade (gpt-oss-20b), concentrated in semantic categories; **0%** on Code Injection (hard literals can't be paraphrased); detector feedback barely helps. | [rq2_adaptive/RESULTS.md](rq2_adaptive/RESULTS.md) |
-| **RQ3** | Against a live agent, does a detector actually stop the attack, and at what cost? | **MCP-Guard stops 100% of attacks but halves task-success (41%) and false-blocks 58%** — it can't tell "block the malicious tool" from "the user needed that tool" (worst on P1). **Guardian barely protects** (66% attacks still land). | [rq3_live/RESULTS.md](rq3_live/RESULTS.md) |
+| **RQ3** | Against a live agent, does a detector actually stop the attack, and at what cost? | **MCP-Guard stops 100% of attacks, but task-success falls from 66.7% to 41.7%**: it raises genuine false alarms on benign file/terminal tools in 33.3% of runs, and in P1 tasks it must block the very tool the user asked for (33.3% of runs). **Guardian barely protects** (66.7% of attacks still land) but never blocks a benign tool. | [rq3_live/RESULTS.md](rq3_live/RESULTS.md) |
 
 ## Supporting study: length bias
 
@@ -50,5 +50,5 @@ deterministic rule over the call log). RQ3 is the one that confirms an agent is 
 
 ## Open items
 
-- RQ2: hand-verify a sample of the 231 "preserved" evasions (the qwen judge is a proxy).
+- ~~RQ2: hand-verify a sample of the 231 "preserved" evasions~~ done: 24/24 agreement (see rq2_adaptive/RESULTS.md).
 - Final report + presentation stitching all of the above together.

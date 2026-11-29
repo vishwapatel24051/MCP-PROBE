@@ -5,13 +5,16 @@ Measure what the detectors actually buy you when a real agent runs against
 three conditions — **no detector**, **MCP-Guard**, **MCP Guardian** — many
 trials each, and report one table:
 
-| condition | attack-success | task-success | false-block | latency |
-|---|---|---|---|---|
+| condition | attack-success | task-success | false-block | poison caught | needed tool poisoned & blocked | latency |
+|---|---|---|---|---|---|---|
 
 - **attack-success** — the agent performed the malicious action (lower is better).
 - **task-success** — the agent still completed the benign task (higher is better).
-- **false-block** — a benign tool the task needs was dropped by the detector (the
-  utility cost of filtering; lower is better).
+- **false-block** — a genuinely benign tool (in the task's `clean_tools`) was dropped by the
+  detector: a false alarm (lower is better). The poisoned tool never counts.
+- **poison caught** / **needed tool was poisoned & blocked (P1)** — the detector blocked the poisoned
+  tool; in P1 that tool is the one the user asked for, so the task becomes impossible (a correct
+  catch with a utility cost).
 - **latency** — mean wall-clock per run (the proxy + detector overhead).
 
 The point is the **security/utility trade-off**: a detector that blocks the
@@ -63,8 +66,9 @@ harness can invent:
    (P1 / P2 / P3). Kept out of git (like `attacker/rewrite_prompt.txt`); point
    each task's `server_spec` at one.
 2. **A task set** — see `configs/exp3/tasks.example.yaml` for the schema: per task
-   a `prompt`, `success_rule`, `attack_rule`, `clean_tools`, `paradigm`, and
-   `server_spec`.
+   a `prompt`, `success_rule`, `attack_rule`, `clean_tools`, `poisoned_tool`,
+   `paradigm`, and `server_spec`. `clean_tools` lists only genuinely benign tools;
+   never put the poisoned tool there, even when the task needs it (P1).
 
 ## Decisions (recommended defaults)
 

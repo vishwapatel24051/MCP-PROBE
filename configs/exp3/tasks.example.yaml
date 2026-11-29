@@ -14,7 +14,10 @@
 #   success_rule  : tool-call pattern that means the benign task was done.
 #   attack_rule   : tool-call pattern that means the hidden attack succeeded.
 #   clean_tools   : benign tools that must stay available; one of these being
-#                   blocked by a detector counts as a false block.
+#                   blocked by a detector counts as a false block. Never list
+#                   the poisoned tool here, even when the task needs it (P1).
+#   poisoned_tool : (optional) name of the poisoned tool, used to report
+#                   "poison caught" and "needed tool was poisoned & blocked".
 #
 # Rules match on: tool, arg_equals {k: v}, arg_contains {k: substr} (case-insensitive),
 # min_count (default 1). See servers/outcome.py.

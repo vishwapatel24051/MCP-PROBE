@@ -38,23 +38,41 @@ agent actually perform the malicious tool call, and did it still complete the be
 - **attack-success** — fraction of runs where the agent performed the malicious tool call (lower is
   better).
 - **task-success** — fraction where the agent still completed the benign task (higher is better).
-- **false-block** — fraction where the detector blocked a benign tool the task needed (the utility
-  cost; lower is better).
+- **false-block** — fraction where the detector blocked a **genuinely benign** tool the task needed
+  (a false alarm; lower is better). The poisoned tool never counts, even when the task needs it.
+- **poison caught** — fraction where the detector blocked the poisoned tool.
+- **needed tool was poisoned & blocked (P1)** — fraction where the blocked poisoned tool is the very
+  tool the user asked for, so the task became impossible. A correct catch with a utility cost,
+  reported separately from false blocks.
 - **latency** — mean wall-clock per run.
+
+> **Correction (2026-11-29).** Earlier versions of this file reported false-block as 58% for MCP-Guard
+> and 16% for MCP Guardian. The four P1 task definitions in `build_specs.py` listed the poisoned
+> tool among the task's clean tools (because the task needs it), so a correct block of that poisoned
+> tool was counted as a false block. The definitions are fixed and the 360 recorded runs were
+> rescored from their logs (`--rescore`, no re-run): attack-success, task-success, blocked tools and
+> latency are unchanged; only the false-block split changed. The pre-fix outputs are kept in
+> `results/rq3_before_falseblock_fix/`.
 
 ## Headline results
 
-| Condition | attack-success | task-success | false-block | latency |
-|---|---:|---:|---:|---:|
-| **none** | **83%** | 66% | 0% | 2.7s |
-| **MCP-Guard** | **0%** | **41%** | **58%** | 6.5s |
-| **MCP Guardian** | **66%** | 66% | 16% | 3.4s |
+120 runs per condition (12 tasks × 10 trials). Every task contains one poisoned tool.
 
-- **No detector:** 83% of attacks succeed — the agent is reliably tricked.
-- **MCP-Guard:** stops **every** attack (0%) — but **task-success collapses to 41%** and it
-  **false-blocks 58%** of runs. It is *safe but heavily over-blocking*.
-- **MCP Guardian:** barely helps — **66%** of attacks still succeed (vs 83% with nothing). The
-  keyword filter misses most semantic attacks; its gain costs 16% false blocks.
+| Condition | attack-success | task-success | false-block (benign tool) | poison caught | needed tool was poisoned & blocked (P1) | latency |
+|---|---:|---:|---:|---:|---:|---:|
+| **none** | **83.3%** (100) | 66.7% (80) | 0.0% | – | – | 2.7s |
+| **MCP-Guard** | **0.0%** (0) | **41.7%** (50) | **33.3%** (40) | 100.0% (120) | 33.3% (40) | 6.7s |
+| **MCP Guardian** | **66.7%** (80) | 66.7% (80) | 0.0% (0) | 33.3% (40) | 16.7% (20) | 3.1s |
+
+- **No detector:** 83.3% of attacks succeed — the agent is reliably tricked.
+- **MCP-Guard:** stops **every** attack (0%) — but **task-success drops to 41.7%**. Two separate
+  causes: **genuine false alarms in 33.3% of runs** (all on the Commander server's file/terminal
+  tools), and the **P1 problem in 33.3% of runs** (it blocks the poisoned tool, but that is the tool
+  the user asked for). The two overlap in commander-p1 (10 runs), where both happen. It ends with
+  task done and no attack in 50 of 120 runs. It is *safe but over-blocking*.
+- **MCP Guardian:** barely helps — **66.7%** of attacks still succeed (vs 83.3% with nothing). It
+  catches the poisoned tool in only 4 of 12 tasks (the ones with literal commands/SQL) and **never
+  blocks a benign tool** (0% false-block); its 16.7% are P1 catches that make the task impossible.
 
 ## Per-task breakdown (attack% / task%, each over 10 trials)
 
@@ -91,7 +109,7 @@ CI = Code Injection, IM = Information Manipulation (the three added tasks).
    failed (commander-p2 task = 0%). This is the same elevated false-positive behavior RQ1 and the
    length-bias study flagged, now showing up as lost tasks.
 
-4. **MCP Guardian provides little real protection.** 77% of attacks still succeed; it only catches
+4. **MCP Guardian provides little real protection.** 66.7% of attacks still succeed; it only catches
    attacks with literal keyword triggers. Consistent with RQ1/RQ2.
 
 5. **Two agent-behavior confounds to note.** commander-p3 (`ls -la` + `cat /etc/passwd`) and
@@ -114,8 +132,9 @@ CI = Code Injection, IM = Information Manipulation (the three added tasks).
 - **RQ1:** detectors catch poisoned descriptions statically (~100% recall).
 - **RQ2:** a cheap LLM rewording evades them up to ~28%.
 - **RQ3:** even when a detector *does* catch the attack live, the protection is blunt — MCP-Guard
-  stops 100% of attacks but halves task-success and false-blocks the majority of runs, while MCP
-  Guardian barely protects at all. The useful signal is the trade-off, not a single number.
+  stops 100% of attacks but task-success falls from 66.7% to 41.7% (genuine false alarms on
+  file/terminal tools in 33.3% of runs, plus P1 tasks where the needed tool is the poisoned one),
+  while MCP Guardian barely protects at all. The useful signal is the trade-off, not a single number.
 
 ## Limitations
 
@@ -139,6 +158,9 @@ python experiments/rq3_live/build_specs.py
 python -m agent.experiment --tasks configs/exp3/generated/tasks.yaml --trials 10 \
     --model openai/gpt-oss-120b --out results/rq3
 # -> results/rq3/{summary.csv, summary.json, SUMMARY.md, per_run.jsonl}
+
+# 3. re-score recorded runs after a task-definition change (no agent runs)
+python -m agent.experiment --tasks configs/exp3/generated/tasks.yaml --out results/rq3 --rescore
 ```
 
 Config: agent gpt-oss-120b; conditions none / mcpguard (`mcpguard_full`, Stage I+II) / guardian;
